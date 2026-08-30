@@ -12,7 +12,7 @@ their own data, and the code to answer them:
   holdout            whether recommending by complementarity beats recommending
                      by popularity, tested across a temporal split
 
-illustrative_rules pulls a spread of real mined rules for presentation.
+illustrative_rules pulls a spread of retained synthetic rules for presentation.
 """
 from itertools import combinations
 import numpy as np
@@ -20,7 +20,7 @@ import numpy as np
 from . import corpus, apriori, rfm
 
 TOP_K = 20
-OP_SUPPORT, OP_CONFIDENCE = 0.002, 0.3   # operating point used throughout
+OP_SUPPORT, OP_CONFIDENCE, OP_MIN_LIFT = 0.002, 0.3, 1.0
 
 
 def _overlap(a, b):
@@ -28,14 +28,16 @@ def _overlap(a, b):
 
 
 def rule_grid(c, supports=(0.002, 0.005, 0.010, 0.020, 0.050),
-              confidences=(0.3, 0.5, 0.7)):
-    return apriori.grid(c.requirements, list(supports), list(confidences))
+              confidences=(0.3, 0.5, 0.7), min_lift=OP_MIN_LIFT):
+    return apriori.grid(c.requirements, list(supports), list(confidences),
+                        min_lift=min_lift)
 
 
 def illustrative_rules(c, n=5):
-    """A spread of real mined rules for presentation: not the strongest five."""
+    """A spread of retained synthetic rules: not merely the strongest five."""
     isets = apriori.frequent_itemsets(c.requirements, OP_SUPPORT)
-    rs = apriori.rules(isets, len(c.requirements), OP_CONFIDENCE)
+    rs = apriori.rules(isets, len(c.requirements), OP_CONFIDENCE,
+                       min_lift=OP_MIN_LIFT)
     rs.sort(key=lambda r: r["lift"])
     two = [r for r in rs if len(r["antecedent"]) == 2]
     one = [r for r in rs if len(r["antecedent"]) == 1]
@@ -129,7 +131,8 @@ def holdout(c, ks=(1, 3, 5)):
     test  = [r for r, q in zip(c.requirements, c.quarters) if q >= 8]
 
     isets = apriori.frequent_itemsets(train, OP_SUPPORT)
-    rs = apriori.rules(isets, len(train), OP_CONFIDENCE)
+    rs = apriori.rules(isets, len(train), OP_CONFIDENCE,
+                       min_lift=OP_MIN_LIFT)
     by_ant = {}
     for r in rs:
         by_ant.setdefault(frozenset(r["antecedent"]), []).append(r)
@@ -154,15 +157,7 @@ def holdout(c, ks=(1, 3, 5)):
         held = set(rng.choice(items, n_hold, replace=False).tolist())
         profile = set(items) - held
 
-        recs, seen = [], set()
-        for size in (2, 1):
-            for combo in _subsets(profile, size):
-                for r in by_ant.get(frozenset(combo), []):
-                    cq = r["consequent"]
-                    if cq not in profile and cq not in seen:
-                        seen.add(cq); recs.append((cq, r["lift"]))
-        recs.sort(key=lambda x: -x[1])
-        recs = [c_ for c_, _ in recs]
+        recs = _recommend_by_lift(profile, by_ant)
         pop_recs = [int(s) for s in popular if s not in profile]
 
         for k in ks:
@@ -191,3 +186,16 @@ def _subsets(items, size):
     return combinations(sorted(items), size) if len(items) >= size else []
 
 
+def _recommend_by_lift(profile, rules_by_antecedent):
+    """Rank unique consequents by their strongest matching rule's lift."""
+    best_lift = {}
+    for size in (2, 1):
+        for combo in _subsets(profile, size):
+            for rule in rules_by_antecedent.get(frozenset(combo), []):
+                consequent = rule["consequent"]
+                lift = rule["lift"]
+                if (consequent not in profile
+                        and lift > best_lift.get(consequent, -np.inf)):
+                    best_lift[consequent] = lift
+    return [consequent for consequent, _ in
+            sorted(best_lift.items(), key=lambda pair: (-pair[1], pair[0]))]

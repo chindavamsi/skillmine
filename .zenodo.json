@@ -2,7 +2,7 @@
   "title": "skillmine: mining skill demand and ranking people on demonstrated learning investment",
   "upload_type": "software",
   "license": "MIT",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "language": "eng",
   "creators": [
     {
@@ -10,7 +10,7 @@
       "orcid": "0009-0002-4404-5764"
     }
   ],
-  "description": "<p>Association rule mining over organisational requirement records to surface complementary skills, and an adapted recency-frequency-monetary model in which assessed mastery replaces monetary value, to rank candidates on demonstrated learning investment rather than on availability.</p><p>Includes a synthetic workforce corpus generator, so both techniques can be developed and benchmarked without real HR data, and an evaluation harness covering threshold sensitivity, ranking stability, component baselines and temporal hold-out.</p><p>Reproduces the artificial evaluation reported in the accompanying submission to the Journal of Decision Systems. The deployment data underlying that paper's naturalistic evaluation are proprietary and are not part of this software.</p>",
+  "description": "<p>Association rule mining over generated requirement baskets to surface complementary skills after a strict lift &gt; 1.0 screen, and an adapted recency-frequency-monetary model in which assessed mastery replaces monetary value, to rank simulated candidates on demonstrated learning investment rather than on availability.</p><p>Includes a deterministic synthetic workforce corpus generator, so both techniques can be developed and benchmarked without real HR data, and an evaluation harness covering threshold sensitivity, ranking stability, component baselines and temporal hold-out.</p><p>Reproduces the artificial evaluation reported in the accompanying submission to the Journal of Decision Systems. No employee or organisational records are included in or used by this reproducibility package; all generated results use the deterministic synthetic workforce corpus.</p>",
   "keywords": [
     "workforce analytics",
     "skills",

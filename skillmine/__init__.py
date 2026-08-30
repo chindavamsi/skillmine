@@ -16,5 +16,5 @@ ranking stability, component baselines and temporal hold-out.
 """
 from . import corpus, apriori, rfm, evaluate, naming
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 __all__ = ["corpus", "apriori", "rfm", "evaluate", "naming"]

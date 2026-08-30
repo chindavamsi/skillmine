@@ -32,10 +32,17 @@ def main():
 
     grid = evaluate.rule_grid(c)
     print("\nTABLE 4  Rule base as a function of support and confidence thresholds")
-    print(f"{'sup':>7}{'conf':>6}{'itemsets':>10}{'rules':>8}{'consq':>7}{'medLift':>9}{'max':>8}")
+    print(f"{'sup':>7}{'conf':>6}{'itemsets':>10}{'candidate':>11}{'retained':>10}"
+          f"{'excluded':>10}{'consq':>7}{'medLift':>9}{'max':>8}")
     for r in grid:
         print(f"{r['min_support']:>7.3f}{r['min_confidence']:>6.1f}{r['itemsets']:>10,}"
-              f"{r['rules']:>8,}{r['distinct_consequents']:>7}{r['median_lift']:>9.2f}{r['max_lift']:>8.2f}")
+              f"{r['candidate_rules']:>11,}{r['retained_rules']:>10,}"
+              f"{r['excluded_low_lift']:>10,}{r['distinct_consequents']:>7}"
+              f"{r['median_lift']:>9.2f}{r['max_lift']:>8.2f}")
+
+    operating_point = next(r for r in grid
+                           if r["min_support"] == evaluate.OP_SUPPORT
+                           and r["min_confidence"] == evaluate.OP_CONFIDENCE)
 
     picks, n_rules = evaluate.illustrative_rules(c)
     names = naming.build(c)
@@ -43,8 +50,9 @@ def main():
         fh.write("skill_id,cluster,label\n")
         for s in range(corpus.N_SKILLS):
             fh.write(f'{s},{c.cluster_of_skill[s]},"{names[s]}"\n')
-    print(f"\nTABLE 2  Five real rules at sigma={evaluate.OP_SUPPORT}, "
-          f"gamma={evaluate.OP_CONFIDENCE} (of {n_rules:,})")
+    print(f"\nTABLE 2  Five retained synthetic rules at sigma={evaluate.OP_SUPPORT}, "
+          f"gamma={evaluate.OP_CONFIDENCE}, lift>{evaluate.OP_MIN_LIFT} "
+          f"(of {n_rules:,} retained)")
     for r in picks:
         print("   " + " + ".join(names[s] for s in r["antecedent"]))
         print(f"      => {names[r['consequent']]}   |  supp {r['support']:.4f}"
@@ -68,7 +76,17 @@ def main():
     for k, rule, pop, n, b01, c10, chi2, p in hd:
         print(f"   {k:>3}{rule:>16.1f}%{pop:>12.1f}%{rule-pop:>+8.1f}{chi2:>8.1f}{p:>11.2e}{n:>8,}")
 
-    json.dump({"grid": grid, "stability": st,
+    json.dump({"rule_filter": {
+                   "criterion": "lift > min_lift",
+                   "min_lift": evaluate.OP_MIN_LIFT,
+                   "min_support": evaluate.OP_SUPPORT,
+                   "min_confidence": evaluate.OP_CONFIDENCE,
+                   "candidate_rules": operating_point["candidate_rules"],
+                   "retained_rules": operating_point["retained_rules"],
+                   "excluded_low_lift": operating_point["excluded_low_lift"],
+                   "excluded_low_lift_pct": operating_point["excluded_low_lift_pct"],
+               },
+               "grid": grid, "stability": st,
                "baselines": [{"ranking": n, "overlap": m, "sd": s, "spearman": r} for n, m, s, r in rows],
                "candidate_pool_mean": pool,
                "holdout": [{"k": k, "rule_hit_rate": a, "popularity_hit_rate": b, "n": n,

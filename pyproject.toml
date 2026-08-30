@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "skillmine"
-version = "1.0.0"
+version = "1.1.0"
 description = "Mining skill demand and ranking people on demonstrated learning investment"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -15,7 +15,7 @@ keywords = ["workforce analytics", "skills", "association rule mining",
 dependencies = ["numpy>=1.24"]
 
 [project.urls]
-Homepage = "https://github.com/USERNAME/skillmine"
+Homepage = "https://github.com/chindavamsi/skillmine"
 
 [tool.setuptools]
 packages = ["skillmine"]

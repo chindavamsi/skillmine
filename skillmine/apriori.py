@@ -4,7 +4,7 @@ Apriori frequent-itemset mining and association-rule derivation.
 Self-contained (numpy only) so the deposited bundle runs without a mining
 library. Itemsets are capped at size 3 because rules are restricted to
 single-skill consequents with antecedents of at most two skills, which is the
-form the deployed system published to employees.
+form intended for presentation in the proposed employee-facing interface.
 """
 from itertools import combinations
 from collections import defaultdict
@@ -58,8 +58,13 @@ def frequent_itemsets(transactions, min_support):
     return all_freq
 
 
-def rules(itemsets, n_transactions, min_confidence):
-    """Derive rules with single-item consequents. Returns list of dicts."""
+def rules(itemsets, n_transactions, min_confidence, min_lift=1.0):
+    """Derive rules with single-item consequents.
+
+    Rules must meet ``min_confidence`` and have lift strictly greater than
+    ``min_lift``. Passing ``min_lift=None`` disables the lift screen, which is
+    useful when reporting the number of pre-screen candidates.
+    """
     n = n_transactions
     out = []
     for iset, count in itemsets.items():
@@ -76,6 +81,8 @@ def rules(itemsets, n_transactions, min_confidence):
                 continue
             support = count / n
             lift = confidence / (c_count / n)
+            if min_lift is not None and lift <= min_lift:
+                continue
             out.append({"antecedent": tuple(sorted(antecedent)),
                         "consequent": consequent,
                         "support": support,
@@ -84,18 +91,32 @@ def rules(itemsets, n_transactions, min_confidence):
     return out
 
 
-def grid(transactions, supports, confidences):
-    """Rule-base characteristics across a support x confidence grid."""
+def grid(transactions, supports, confidences, min_lift=1.0):
+    """Rule-base characteristics across a support x confidence grid.
+
+    Candidate counts are measured after the support and confidence screens but
+    before the lift screen. ``rules`` and ``retained_rules`` both denote the
+    post-lift count; the former is retained for compatibility with v1.0.0.
+    """
     n = len(transactions)
     rows = []
     for s in supports:
         isets = frequent_itemsets(transactions, s)
         for c in confidences:
-            rs = rules(isets, n, c)
+            candidates = rules(isets, n, c, min_lift=None)
+            rs = rules(isets, n, c, min_lift=min_lift)
+            excluded = len(candidates) - len(rs)
             lifts = np.array([r["lift"] for r in rs]) if rs else np.array([np.nan])
             rows.append({
                 "min_support": s, "min_confidence": c,
-                "itemsets": len(isets), "rules": len(rs),
+                "min_lift": min_lift,
+                "itemsets": len(isets),
+                "candidate_rules": len(candidates),
+                "rules": len(rs),
+                "retained_rules": len(rs),
+                "excluded_low_lift": excluded,
+                "excluded_low_lift_pct": (excluded / len(candidates) * 100.0
+                                           if candidates else 0.0),
                 "median_lift": float(np.nanmedian(lifts)),
                 "p90_lift": float(np.nanpercentile(lifts, 90)),
                 "max_lift": float(np.nanmax(lifts)),
